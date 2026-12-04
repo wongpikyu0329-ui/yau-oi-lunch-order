@@ -1,0 +1,450 @@
+{
+  "restaurants": [
+    {
+      "id": "mamma-mia",
+      "name": "Mamma Mia意粉屋",
+      "subtitle": "意式午餐外賣餐牌",
+      "orderMode": "standard",
+      "currency": "$",
+      "theme": {
+        "id": "tomato",
+        "label": "番茄暖紅",
+        "pageBg": "#faf3eb",
+        "cardBg": "#fffdf9",
+        "softBg": "#f3e8dc",
+        "hoverBg": "#fbf4ec",
+        "inkPrimary": "#2b1e18",
+        "inkSecondary": "#6a574c",
+        "inkMuted": "#917d71",
+        "borderSubtle": "#e6d7c6",
+        "borderStrong": "#d4bfa8",
+        "accent": "#b84225",
+        "accentHover": "#96331b",
+        "accentSoft": "#fdeee9",
+        "accentBorder": "#e5a895",
+        "accentInk": "#8c2d17"
+      },
+      "mainSectionLabel": "精選意粉",
+      "mainHint": "必揀一款",
+      "drinkSectionLabel": "加配飲品",
+      "drinkHint": "可選一款，或唔加",
+      "mains": [
+        { "id": "lasagna", "name": "芝士肉醬千層麵", "price": 75 },
+        { "id": "seafood-pasta", "name": "海鮮意大利麵", "price": 68 },
+        { "id": "truffle-mushroom-bacon", "name": "黑松露蘑菇煙肉意粉", "price": 58 },
+        { "id": "smoked-salmon-avocado", "name": "煙三文魚牛油果意粉", "price": 58 },
+        { "id": "mushroom-salmon-cream", "name": "蘑菇煙三文魚忌廉意粉", "price": 58 },
+        { "id": "tomato-cream-crab", "name": "番茄忌廉蟹肉意粉", "price": 58 },
+        { "id": "garlic-spicy-wings", "name": "蒜香辣味雞翼意粉", "price": 58 },
+        { "id": "carbonara", "name": "卡邦尼意粉", "price": 58 },
+        { "id": "garlic-oil-clams", "name": "香蒜欖油蜆肉意粉", "price": 55 },
+        { "id": "garlic-bacon-mushroom", "name": "蒜香煙肉蘑菇意粉", "price": 55 },
+        { "id": "mozzarella-bolognese", "name": "水牛芝士肉醬意粉", "price": 55 },
+        { "id": "cream-mushroom-bacon", "name": "白汁蘑菇煙肉意粉", "price": 55 }
+      ],
+      "drinks": [
+        { "id": "hot-brown-sugar-ginger-tea", "name": "熱黑糖薑母茶", "price": 3 },
+        { "id": "hot-peach-oolong-tea", "name": "熱蜜桃烏龍茶", "price": 3 },
+        { "id": "hot-latte", "name": "熱鮮奶咖啡", "price": 6 },
+        { "id": "pepsi", "name": "百事可樂", "price": 5 },
+        { "id": "iced-earl-grey-lemon-tea", "name": "凍伯爵檸檬茶", "price": 6 },
+        { "id": "iced-honey-green-tea", "name": "凍蜂蜜綠茶", "price": 6 },
+        { "id": "iced-americano", "name": "凍美式咖啡", "price": 10 },
+        { "id": "iced-latte", "name": "凍鮮奶咖啡", "price": 10 },
+        { "id": "iced-milo-dinosaur", "name": "凍美祿恐龍", "price": 18 }
+      ],
+      "quickNotes": ["少辣", "走蔥", "走蒜", "少冰", "走冰", "走甜", "醬另上"]
+    },
+    {
+      "id": "xiantaoju",
+      "name": "仙桃居",
+      "subtitle": "珍奶學霸餐 $45",
+      "orderMode": "standard",
+      "currency": "$",
+      "theme": {
+        "id": "milktea",
+        "label": "珍奶啡米",
+        "pageBg": "#f6efe4",
+        "cardBg": "#fffdf8",
+        "softBg": "#efe4d3",
+        "hoverBg": "#f9f3e9",
+        "inkPrimary": "#2f2218",
+        "inkSecondary": "#6c5949",
+        "inkMuted": "#917d6b",
+        "borderSubtle": "#e3d4be",
+        "borderStrong": "#ceb89b",
+        "accent": "#8b5e3c",
+        "accentHover": "#6e482c",
+        "accentSoft": "#f4e8d8",
+        "accentBorder": "#cfa982",
+        "accentInk": "#5f3d23"
+      },
+      "mainSectionLabel": "珍奶學霸餐",
+      "mainHint": "必揀一款（點入揀配搭）",
+      "drinkSectionLabel": "",
+      "drinkHint": "",
+      "mains": [
+        {
+          "id": "set-a-wings",
+          "code": "A",
+          "name": "滷水／酥炸雞翼",
+          "subtitle": "配肉燥米線／肉燥米通粉／肉燥飯",
+          "price": 45,
+          "optionGroups": [
+            {
+              "id": "wing-style",
+              "label": "揀雞翼口味",
+              "required": true,
+              "choices": [
+                { "id": "braised-wings", "label": "滷水雞翼", "priceDelta": 0 },
+                { "id": "crispy-wings", "label": "酥炸雞翼", "priceDelta": 0 }
+              ]
+            },
+            {
+              "id": "main-carb",
+              "label": "揀主食配搭",
+              "required": true,
+              "choices": [
+                { "id": "minced-pork-mixian", "label": "肉燥米線", "priceDelta": 0 },
+                { "id": "minced-pork-macaroni", "label": "肉燥米通粉", "priceDelta": 0 },
+                { "id": "minced-pork-rice", "label": "肉燥飯", "priceDelta": 0 }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "set-b-chicken-steak",
+          "code": "B",
+          "name": "特級雞扒",
+          "subtitle": "配肉燥米線／肉燥米通粉／肉燥飯",
+          "price": 45,
+          "optionGroups": [
+            {
+              "id": "main-carb",
+              "label": "揀主食配搭",
+              "required": true,
+              "choices": [
+                { "id": "minced-pork-mixian", "label": "肉燥米線", "priceDelta": 0 },
+                { "id": "minced-pork-macaroni", "label": "肉燥米通粉", "priceDelta": 0 },
+                { "id": "minced-pork-rice", "label": "肉燥飯", "priceDelta": 0 }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "set-c-tomato-tofu",
+          "code": "C",
+          "name": "鮮茄豆腐",
+          "subtitle": "配米線／米通粉",
+          "price": 45,
+          "optionGroups": [
+            {
+              "id": "main-carb",
+              "label": "揀主食配搭",
+              "required": true,
+              "choices": [
+                { "id": "mixian", "label": "米線", "priceDelta": 0 },
+                { "id": "macaroni", "label": "米通粉", "priceDelta": 0 }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "set-d-braised-pork-rice",
+          "code": "D",
+          "name": "滷肉飯",
+          "subtitle": "配滷蛋或豆腐（+$3）",
+          "price": 45,
+          "displayPrice": "$48",
+          "optionGroups": [
+            {
+              "id": "side-choice",
+              "label": "揀配搭（+$3）",
+              "required": true,
+              "choices": [
+                { "id": "braised-egg", "label": "配滷蛋", "priceDelta": 3 },
+                { "id": "braised-tofu", "label": "配豆腐", "priceDelta": 3 }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "set-e-pork-ball-mixian",
+          "code": "E",
+          "name": "輕盈貢丸根米線",
+          "subtitle": "拼原味或花生吐司（+$3）",
+          "price": 45,
+          "displayPrice": "$48",
+          "optionGroups": [
+            {
+              "id": "toast-choice",
+              "label": "揀吐司配搭（+$3）",
+              "required": true,
+              "choices": [
+                { "id": "plain-toast", "label": "拼原味吐司", "priceDelta": 3 },
+                { "id": "peanut-toast", "label": "拼花生吐司", "priceDelta": 3 }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "set-f-luncheon-macaroni",
+          "code": "F",
+          "name": "輕盈餐肉腸米通粉",
+          "subtitle": "拼原味或花生吐司（+$3）",
+          "price": 45,
+          "displayPrice": "$48",
+          "optionGroups": [
+            {
+              "id": "toast-choice",
+              "label": "揀吐司配搭（+$3）",
+              "required": true,
+              "choices": [
+                { "id": "plain-toast", "label": "拼原味吐司", "priceDelta": 3 },
+                { "id": "peanut-toast", "label": "拼花生吐司", "priceDelta": 3 }
+              ]
+            }
+          ]
+        }
+      ],
+      "drinks": [],
+      "quickNotes": ["走蔥", "走芫茜", "少汁", "多汁", "走花生醬", "分開上"]
+    },
+    {
+      "id": "saizeriya",
+      "name": "薩利亞 Saizeriya",
+      "subtitle": "意式外賣餐牌",
+      "orderMode": "multi-card",
+      "currency": "$",
+      "theme": {
+        "id": "saizeriya-green",
+        "label": "意式翠綠",
+        "pageBg": "#eef5f0",
+        "cardBg": "#fcfefc",
+        "softBg": "#e1eee5",
+        "hoverBg": "#f2f8f4",
+        "inkPrimary": "#1a2b21",
+        "inkSecondary": "#4d6657",
+        "inkMuted": "#738b7c",
+        "borderSubtle": "#cfe0d5",
+        "borderStrong": "#b1ccb9",
+        "accent": "#247447",
+        "accentHover": "#1b5a36",
+        "accentSoft": "#e4f4ea",
+        "accentBorder": "#8ccba5",
+        "accentInk": "#16502f"
+      },
+      "categories": [
+        {
+          "id": "soup",
+          "label": "濃湯",
+          "hint": "$14",
+          "items": [
+            { "id": "sz-mushroom-soup", "name": "蘑菇忌廉湯", "price": 14 },
+            { "id": "sz-minestrone", "name": "意大利菜湯", "price": 14 },
+            { "id": "sz-corn-soup", "name": "粟米忌廉湯", "price": 14 }
+          ]
+        },
+        {
+          "id": "appetizer",
+          "label": "前菜",
+          "hint": "$20 – $30",
+          "items": [
+            { "id": "sz-chicken-wings", "name": "原味雞翼（4隻）", "price": 20 },
+            { "id": "sz-garlic-squid", "name": "蒜汁燒魷魚", "price": 30 },
+            { "id": "sz-black-pepper-clams", "name": "黑椒蜆肉煮", "price": 20 },
+            { "id": "sz-spicy-chicken-balls", "name": "脆炸香辣雞球", "price": 20 },
+            { "id": "sz-euro-sausage", "name": "歐陸風味燒香腸", "price": 20 },
+            { "id": "sz-crispy-shrimp-balls", "name": "脆炸蝦球", "price": 20 },
+            { "id": "sz-roasted-potato", "name": "香烤薯粒", "price": 20 },
+            { "id": "sz-spinach-bacon", "name": "意式菠菜煙肉", "price": 20 },
+            { "id": "sz-garlic-mushroom-broccoli", "name": "香蒜辣汁野菌西蘭花", "price": 20 },
+            { "id": "sz-king-oyster-mushroom", "name": "香烤杏鮑菇", "price": 25 },
+            { "id": "sz-eggplant-bacon-egg", "name": "意式茄子煙肉焗蛋", "price": 25 },
+            { "id": "sz-cream-mussels", "name": "忌廉青口煮", "price": 25 }
+          ]
+        },
+        {
+          "id": "pizza",
+          "label": "薄餅",
+          "hint": "$30 – $38",
+          "items": [
+            { "id": "sz-pizza-spinach-sausage", "name": "白汁菠菜肉腸薄餅", "price": 34 },
+            { "id": "sz-pizza-margherita", "name": "水牛芝士薄餅", "price": 30 },
+            { "id": "sz-pizza-triple-cheese", "name": "三倍水牛芝士薄餅", "price": 38 },
+            { "id": "sz-pizza-corn", "name": "白汁黃金玉米薄餅", "price": 30 },
+            { "id": "sz-pizza-bacon-pineapple", "name": "煙肉菠蘿薄餅", "price": 34 },
+            { "id": "sz-pizza-mushroom-chicken", "name": "野菌雞肉薄餅", "price": 38 },
+            { "id": "sz-pizza-salami", "name": "辣莎樂美腸薄餅", "price": 38 }
+          ]
+        },
+        {
+          "id": "baked",
+          "label": "烤焗類",
+          "hint": "$30 – $35",
+          "items": [
+            { "id": "sz-doria-meat", "name": "肉醬多利亞", "price": 30 },
+            { "id": "sz-doria-chicken", "name": "雞肉多利亞", "price": 30 },
+            { "id": "sz-doria-scallop-lobster", "name": "貝柱龍蝦三文魚多利亞", "price": 35 },
+            { "id": "sz-penne-chicken", "name": "雞肉直通粉", "price": 30 },
+            { "id": "sz-penne-scallop-shrimp", "name": "貝柱鮮蝦直通粉", "price": 35 }
+          ]
+        },
+        {
+          "id": "pasta",
+          "label": "意粉",
+          "hint": "$30 – $42",
+          "items": [
+            { "id": "sz-pasta-mentaiko", "name": "明太子海鮮意粉", "price": 40 },
+            { "id": "sz-pasta-salmon-spinach", "name": "煙三文魚菠菜忌廉意粉", "price": 42 },
+            { "id": "sz-pasta-truffle-mushroom", "name": "黑松露野菌忌廉意粉", "price": 40 },
+            { "id": "sz-pasta-pepper-beef", "name": "黑椒牛肉西蘭花意粉", "price": 30 },
+            { "id": "sz-pasta-squid-ink", "name": "墨魚汁意粉", "price": 35 },
+            { "id": "sz-pasta-pesto-shrimp", "name": "青醬鮮蝦西蘭花意粉", "price": 35 },
+            { "id": "sz-pasta-bolognese", "name": "肉醬意粉", "price": 30 },
+            { "id": "sz-pasta-tomato-chicken", "name": "蕃茄雞肉意粉", "price": 30 },
+            { "id": "sz-pasta-mussel-clam", "name": "香蒜辣汁青口蜆肉意粉", "price": 38 },
+            { "id": "sz-pasta-white-eggplant", "name": "白汁醬茄子意粉", "price": 30 },
+            { "id": "sz-pasta-spicy-bolognese-eggplant", "name": "辣蕃茄肉醬加茄子意粉", "price": 30 },
+            { "id": "sz-pasta-rapini-bacon", "name": "油菜花煙肉香蒜汁意粉", "price": 30 }
+          ]
+        },
+        {
+          "id": "bread",
+          "label": "即燒麵包",
+          "hint": "$10 – $12",
+          "items": [
+            { "id": "sz-focaccia", "name": "佛卡夏（原味芝士）", "price": 10 },
+            { "id": "sz-garlic-bread", "name": "蒜香法包", "price": 12 }
+          ]
+        }
+      ],
+      "surcharges": [
+        { "id": "takeaway-packaging", "name": "外賣包裝", "unit": "個", "price": 1 },
+        { "id": "takeaway-cutlery", "name": "外賣餐具", "unit": "套", "price": 1 }
+      ],
+      "mains": [],
+      "drinks": [],
+      "quickNotes": ["走芝士", "走蒜", "少辣", "切件", "多芝士粉", "分開裝"]
+    },
+    {
+      "id": "yau-oi-market",
+      "name": "友愛街市",
+      "subtitle": "餃子 · 添寶手撕雞 · 兩餸飯",
+      "orderMode": "yau-oi-market",
+      "currency": "$",
+      "theme": {
+        "id": "market-orange",
+        "label": "街市暖橙",
+        "pageBg": "#fdf4eb",
+        "cardBg": "#fffdf9",
+        "softBg": "#f9e7d5",
+        "hoverBg": "#fef6ee",
+        "inkPrimary": "#312014",
+        "inkSecondary": "#73553e",
+        "inkMuted": "#997960",
+        "borderSubtle": "#eed6be",
+        "borderStrong": "#deb895",
+        "accent": "#d46019",
+        "accentHover": "#b24c0f",
+        "accentSoft": "#fff0e2",
+        "accentBorder": "#f0b47c",
+        "accentInk": "#943d0a"
+      },
+      "marketConfig": {
+        "dumpling": {
+          "name": "餃子",
+          "unitPrice": 10,
+          "piecesPerPack": 6,
+          "flavors": ["白菜餃", "韭菜餃", "雙拼（白菜餃＋韭菜餃各半）"],
+          "sauces": ["豉油", "甜醬", "醋", "辣醬"],
+          "sausageName": "台灣腸",
+          "sausagePrice": 7
+        },
+        "shreddedBento": {
+          "name": "添寶手撕便當（送飲品）",
+          "basePrice": 38,
+          "bases": ["撈麵", "飯"],
+          "extraNoodlePrice": 10,
+          "sauces": [
+            { "id": "spicy", "label": "香辣汁", "priceDelta": 0 },
+            { "id": "sesame", "label": "胡麻汁", "priceDelta": 0 },
+            { "id": "curry", "label": "咖喱汁", "priceDelta": 0 },
+            { "id": "cheese", "label": "芝士醬", "priceDelta": 0 },
+            { "id": "soy", "label": "秘製豉油", "priceDelta": 0 },
+            { "id": "truffle", "label": "意大利黑松露", "priceDelta": 10 },
+            { "id": "wasabi", "label": "日本Wasabi", "priceDelta": 10 }
+          ],
+          "royalMains": [
+            "涼拌手撕雞",
+            "香麻海蜇",
+            "香辣牛腩",
+            "滷水牛展",
+            "頭抽墨魚"
+          ],
+          "tastyItems": [
+            "麻辣豬耳",
+            "台式大腸",
+            "爽脆雞腎",
+            "粵香豬手",
+            "辣汁皮蛋",
+            "爽拍青瓜",
+            "爽脆生腸",
+            "台式牛肚",
+            "蒜香牛腩",
+            "白水鳳爪",
+            "滷雞翼尖",
+            "滷水鵝肝",
+            "台式鴨腳",
+            "麻辣雞腎",
+            "甜酸麵根",
+            "爽脆蓮藕",
+            "台式豬肚",
+            "惹味土豆絲"
+          ],
+          "royalAddonPrice": 13,
+          "tastyAddonPrice": 9
+        },
+        "coldNoodle": {
+          "name": "涼拌雞絲粉皮",
+          "basePrice": 38,
+          "sauces": [
+            { "id": "sesame", "label": "胡麻醬", "priceDelta": 0 },
+            { "id": "mala", "label": "麻辣醬", "priceDelta": 0 },
+            { "id": "soy", "label": "豉油皇", "priceDelta": 0 },
+            { "id": "curry", "label": "咖喱汁", "priceDelta": 0 },
+            { "id": "wasabi", "label": "改WASABI醬", "priceDelta": 10 },
+            { "id": "truffle", "label": "改黑松露醬", "priceDelta": 10 }
+          ]
+        },
+        "twoDishRice": {
+          "name": "兩餸飯",
+          "price": 32,
+          "requiredCount": 2,
+          "dishes": [
+            "瑞士汁雞翼",
+            "口水雞",
+            "咖喱雞",
+            "椒鹽豬扒",
+            "梅子排骨",
+            "咕嚕肉",
+            "西檸雞",
+            "鹹蛋蒸肉餅",
+            "煎肉餅",
+            "蜜椒薯仔雞翼",
+            "蠔仔煎蛋",
+            "蒸蛋",
+            "蝦仁炒蛋",
+            "麻婆豆腐",
+            "菜心",
+            "西蘭花",
+            "翠玉瓜"
+          ]
+        }
+      },
+      "mains": [],
+      "drinks": [],
+      "quickNotes": ["走蔥", "走芫茜", "少飯", "多汁", "汁另上", "唔要辣"]
+    }
+  ]
+}

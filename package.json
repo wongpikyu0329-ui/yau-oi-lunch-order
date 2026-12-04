@@ -1,0 +1,13 @@
+{
+  "name": "yau-oi-lunch-order",
+  "version": "1.0.0",
+  "description": "友愛午餐網頁：繁體中文手機優先團隊午餐點餐網頁（支援多餐廳鎖定開餐、多人即時同步與歷史記錄管理）",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

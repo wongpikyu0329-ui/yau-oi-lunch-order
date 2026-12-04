@@ -1,0 +1,5 @@
+storage/
+data/state.json
+*.tmp
+.DS_Store
+node_modules/

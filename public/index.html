@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>友愛午餐網頁</title>
+  <meta name="description" content="友愛午餐網頁：手機優先團隊午餐點餐網頁，支援多間餐廳鎖定開餐、多人即時同步、付款記錄及一鍵複製 WhatsApp 總單。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 頂部：友愛午餐網頁標題、今日餐廳名、午餐日期、組別名 -->
+    <header class="menu-header" aria-label="友愛午餐網頁與今日餐廳資訊">
+      <div class="header-accent-band" aria-hidden="true"></div>
+      <div class="header-inner">
+        <div class="site-brand-bar">
+          <span class="site-brand-title">友愛午餐網頁</span>
+          <div class="sync-status" id="syncStatus" role="status" aria-live="polite">連線中…</div>
+        </div>
+        <div class="header-top-row">
+          <div class="restaurant-brand">
+            <p class="restaurant-eyebrow" id="restaurantSubtitle">今日鎖定餐廳</p>
+            <h1 class="restaurant-title" id="restaurantName">Mamma Mia意粉屋</h1>
+          </div>
+        </div>
+
+        <!-- 大字顯示午餐日期與組別名 -->
+        <div class="session-hero" id="sessionDisplayBar">
+          <div class="session-hero-grid">
+            <div class="hero-meta-item">
+              <span class="hero-meta-label">午餐日期</span>
+              <strong class="hero-meta-value" id="lunchDateDisplay">—</strong>
+            </div>
+            <div class="hero-meta-item">
+              <span class="hero-meta-label">組別名稱</span>
+              <strong class="hero-meta-value" id="groupNameDisplay">團隊午餐</strong>
+            </div>
+          </div>
+
+          <div class="header-controls">
+            <button type="button" class="btn-header-pill" id="openSessionEditBtn">改日期／組別</button>
+            <button type="button" class="btn-header-pill is-accent" id="openNewMealBtn">＋ 開新一餐</button>
+            <button type="button" class="btn-header-pill" id="openHistoryBtn">
+              歷史記錄 <span class="pill-badge" id="historyCountBadge">1</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 內聯編輯當前餐日期與組別名（餐廳鎖定不可改） -->
+        <form class="session-editor" id="sessionEditorForm" hidden>
+          <p class="editor-lock-hint">本餐已鎖定餐廳為 <strong id="editorLockedRestaurant"></strong>，如需換餐廳請撳「開新一餐」。</p>
+          <div class="session-editor-fields">
+            <label class="field-compact">
+              <span>組別名稱</span>
+              <input
+                type="text"
+                id="groupNameInput"
+                maxlength="40"
+                required
+                placeholder="例如：3A班、設計組"
+              />
+            </label>
+            <label class="field-compact">
+              <span>午餐日期</span>
+              <input type="date" id="lunchDateInput" required />
+            </label>
+          </div>
+          <div class="session-editor-actions">
+            <button type="button" class="btn-secondary-sm" id="cancelSessionEditBtn">取消</button>
+            <button type="submit" class="btn-primary-sm" id="saveSessionBtn">儲存變更</button>
+          </div>
+        </form>
+      </div>
+    </header>
+
+    <!-- 檢視舊餐提示列（只在瀏覽歷史記錄時出現） -->
+    <div class="history-viewing-banner" id="historyViewingBanner" hidden>
+      <div class="history-viewing-copy">
+        <strong>正在查看舊餐記錄</strong>
+        <span>可查閱訂單、更新付款狀態或複製總單。</span>
+      </div>
+      <div class="history-viewing-actions">
+        <button type="button" class="btn-primary-sm" id="backToActiveMealBtn">返去目前點餐</button>
+      </div>
+    </div>
+
+    <!-- 頂部收款進度摘要：已收綠色、未收橙色、仲爭邊幾個人 -->
+    <section class="summary-strip" aria-label="付款統計摘要">
+      <div class="summary-metrics">
+        <div class="metric-item metric-paid">
+          <span class="metric-label">已收</span>
+          <strong class="metric-amount" id="paidAmountDisplay">$0</strong>
+          <span class="metric-sub" id="paidCountDisplay">0 單</span>
+        </div>
+        <div class="metric-divider" aria-hidden="true"></div>
+        <div class="metric-item metric-unpaid">
+          <span class="metric-label">未收</span>
+          <strong class="metric-amount" id="unpaidAmountDisplay">$0</strong>
+          <span class="metric-sub" id="unpaidCountDisplay">0 單</span>
+        </div>
+        <div class="metric-divider" aria-hidden="true"></div>
+        <div class="metric-item metric-total">
+          <span class="metric-label">總計</span>
+          <strong class="metric-amount" id="totalAmountDisplay">$0</strong>
+          <span class="metric-sub" id="totalCountDisplay">0 單</span>
+        </div>
+      </div>
+      <div class="unpaid-names-bar" id="unpaidNamesBar">
+        <span class="unpaid-prefix" id="unpaidNamesPrefix">狀態：</span>
+        <span class="unpaid-list" id="unpaidNamesText">暫時未有訂單</span>
+      </div>
+    </section>
+
+    <!-- 手機版分段導覽（桌面版自動隱藏並左右並排） -->
+    <nav class="mobile-tabs" aria-label="主要切換">
+      <button type="button" class="tab-btn is-active" id="tabOrderBtn" data-tab="order" aria-selected="true">
+        點餐落單
+      </button>
+      <button type="button" class="tab-btn" id="tabListBtn" data-tab="list" aria-selected="false">
+        訂單列表 <span class="tab-count" id="tabOrderCount">0</span>
+      </button>
+    </nav>
+
+    <!-- 主內容區 -->
+    <main class="main-layout">
+      <!-- 左欄／分頁一：點餐表 -->
+      <section class="panel panel-order is-visible" id="orderPanel" aria-label="午餐點餐表">
+        <!-- 修改模式提示列 -->
+        <div class="edit-mode-banner" id="editModeBanner" hidden>
+          <div class="edit-mode-text">
+            <strong>正在修改訂單</strong>
+            <span id="editModeTarget"></span>
+          </div>
+          <button type="button" class="btn-secondary-sm" id="cancelEditOrderBtn">取消修改</button>
+        </div>
+
+        <!-- 交單成功提示列 -->
+        <div class="submit-success-banner" id="submitSuccessBanner" hidden role="status" aria-live="polite">
+          <div class="success-copy">
+            <strong id="submitSuccessTitle">已成功落單！</strong>
+            <span id="submitSuccessDetail">可以繼續幫下一位加新單。</span>
+          </div>
+          <button type="button" class="btn-link-accent" id="goToOrdersBtn">睇訂單列表 →</button>
+        </div>
+
+        <form id="orderForm" novalidate>
+          <!-- 1. 填名 -->
+          <div class="section-card">
+            <div class="section-heading">
+              <label class="section-title" for="customerNameInput">你嘅名字</label>
+              <span class="section-badge is-required">必填</span>
+            </div>
+            <input
+              type="text"
+              id="customerNameInput"
+              name="name"
+              class="text-input"
+              maxlength="40"
+              autocomplete="name"
+              placeholder="輸入名字（例如：阿明、Karen）"
+              required
+            />
+          </div>
+
+          <!-- 餐廳特別提示（例如薩利亞：需時約30分鐘或以上） -->
+          <div class="restaurant-notice-banner" id="restaurantNoticeBanner" hidden></div>
+
+          <!-- 2. 卡片式餐牌（標準模式：Mamma Mia意粉屋／仙桃居） -->
+          <div class="section-card" id="mainSectionCard">
+            <div class="section-heading">
+              <h2 class="section-title" id="mainSectionTitle">精選意粉</h2>
+              <span class="section-badge is-required" id="mainSectionHint">必揀一款</span>
+            </div>
+            <div class="dish-card-grid" id="mainMenuList" role="radiogroup" aria-labelledby="mainSectionTitle"></div>
+          </div>
+
+          <!-- 3. 加配飲品（無飲品嘅餐廳會自動隱藏） -->
+          <div class="section-card" id="drinkSectionCard">
+            <div class="section-heading">
+              <h2 class="section-title" id="drinkSectionTitle">加配飲品</h2>
+              <span class="section-badge" id="drinkSectionHint">可選一款，或唔加</span>
+            </div>
+            <div class="drink-card-grid" id="drinkMenuList" role="radiogroup" aria-labelledby="drinkSectionTitle"></div>
+          </div>
+
+          <!-- 多分類／自訂餐牌容器（薩利亞多選分類＋附加費、友愛街市三部分） -->
+          <div id="customMenuContainer" hidden></div>
+
+          <!-- 4. 備註 -->
+          <div class="section-card">
+            <div class="section-heading">
+              <label class="section-title" for="orderNoteInput">備註</label>
+              <span class="section-badge">可留空</span>
+            </div>
+            <input
+              type="text"
+              id="orderNoteInput"
+              name="note"
+              class="text-input"
+              maxlength="120"
+              placeholder="例如：少辣、走蔥、少冰…"
+            />
+            <div class="quick-notes" id="quickNotesList" aria-label="常用備註快捷鍵"></div>
+          </div>
+
+          <!-- 底部固定小計與提交列 -->
+          <div class="checkout-bar" id="checkoutBar">
+            <div class="checkout-summary">
+              <div class="checkout-total-row">
+                <span class="checkout-label">總價</span>
+                <strong class="checkout-price" id="liveTotalPrice">$0</strong>
+              </div>
+              <p class="checkout-breakdown" id="liveBreakdownText">請先揀一款主食</p>
+            </div>
+            <button type="submit" class="btn-submit" id="submitOrderBtn">確認落單</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- 右欄／分頁二：訂單列表與付款管理 -->
+      <section class="panel panel-list" id="listPanel" aria-label="所有訂單與付款記錄">
+        <div class="list-toolbar">
+          <div class="filter-group" role="tablist" aria-label="篩選訂單">
+            <button type="button" class="filter-btn is-active" id="filterAllBtn" data-filter="all">
+              全部 <span id="filterAllCount">(0)</span>
+            </button>
+            <button type="button" class="filter-btn" id="filterUnpaidBtn" data-filter="unpaid">
+              只睇未付 <span id="filterUnpaidCount">(0)</span>
+            </button>
+          </div>
+          <div class="toolbar-actions">
+            <button type="button" class="btn-copy" id="copySummaryBtn">複製總單</button>
+          </div>
+        </div>
+
+        <div class="orders-container" id="ordersContainer"></div>
+
+        <!-- 手機版底部方便繼續加單 -->
+        <div class="add-more-wrap">
+          <button type="button" class="btn-add-more" id="addAnotherOrderBtn">＋ 繼續加新單</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 第二步：子選項配搭選擇抽屜（例如仙桃居 A–F 配搭） -->
+  <div class="sheet-backdrop" id="subOptionModal" hidden role="dialog" aria-modal="true" aria-labelledby="subOptionTitle">
+    <div class="sheet-card">
+      <div class="sheet-header">
+        <div>
+          <p class="sheet-eyebrow">第二步：揀配搭</p>
+          <h3 class="sheet-title" id="subOptionTitle">配搭選擇</h3>
+        </div>
+        <button type="button" class="btn-close-sheet" id="closeSubOptionBtn" aria-label="關閉">✕</button>
+      </div>
+      <div class="sheet-body" id="subOptionGroupsContainer"></div>
+      <div class="sheet-footer">
+        <div class="sheet-price-box">
+          <span class="sheet-price-label">呢款價錢</span>
+          <strong class="sheet-price-value" id="subOptionLivePrice">$0</strong>
+        </div>
+        <button type="button" class="btn-submit sheet-confirm-btn" id="confirmSubOptionBtn">確認配搭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 友愛街市細項配置抽屜（餃子／添寶手撕便當／涼拌雞絲粉皮／兩餸飯） -->
+  <div class="sheet-backdrop" id="marketModal" hidden role="dialog" aria-modal="true" aria-labelledby="marketModalTitle">
+    <div class="sheet-card sheet-card-tall">
+      <div class="sheet-header">
+        <div>
+          <p class="sheet-eyebrow" id="marketModalEyebrow">友愛街市點餐</p>
+          <h3 class="sheet-title" id="marketModalTitle">配搭選擇</h3>
+        </div>
+        <button type="button" class="btn-close-sheet" id="closeMarketModalBtn" aria-label="關閉">✕</button>
+      </div>
+      <div class="sheet-body" id="marketModalBody"></div>
+      <div class="sheet-footer">
+        <div class="sheet-price-box">
+          <span class="sheet-price-label">小計</span>
+          <strong class="sheet-price-value" id="marketModalPrice">$0</strong>
+        </div>
+        <div class="sheet-footer-actions">
+          <button type="button" class="btn-danger-sm" id="removeMarketItemBtn" hidden>移除</button>
+          <button type="button" class="btn-submit sheet-confirm-btn" id="confirmMarketModalBtn">確認加入</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 負責人開新一餐視窗（揀餐廳並鎖定該餐） -->
+  <div class="sheet-backdrop" id="newMealModal" hidden role="dialog" aria-modal="true" aria-labelledby="newMealTitle">
+    <div class="sheet-card">
+      <div class="sheet-header">
+        <div>
+          <p class="sheet-eyebrow">負責人開餐設定</p>
+          <h3 class="sheet-title" id="newMealTitle">開新一餐</h3>
+        </div>
+        <button type="button" class="btn-close-sheet" id="closeNewMealBtn" aria-label="關閉">✕</button>
+      </div>
+      <form id="newMealForm" class="sheet-body">
+        <p class="new-meal-rule">每餐只限一間餐廳，開餐後會鎖定該餐廳俾同學點餐；舊餐所有訂單會完整保留喺「歷史記錄」。</p>
+
+        <div class="new-meal-section">
+          <span class="field-label">1. 揀今日餐廳（必揀）</span>
+          <div class="restaurant-pick-grid" id="newMealRestaurantList"></div>
+        </div>
+
+        <div class="new-meal-fields">
+          <label class="field-compact">
+            <span>2. 組別名稱</span>
+            <input type="text" id="newMealGroupInput" maxlength="40" required placeholder="例如：3A班、團隊午餐" />
+          </label>
+          <label class="field-compact">
+            <span>3. 午餐日期</span>
+            <input type="date" id="newMealDateInput" required />
+          </label>
+        </div>
+
+        <div class="modal-actions new-meal-actions">
+          <button type="button" class="btn-secondary-md" id="cancelNewMealBtn">取消</button>
+          <button type="submit" class="btn-primary-md" id="confirmNewMealBtn">確認開新一餐</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 歷史餐次記錄視窗 -->
+  <div class="sheet-backdrop" id="historyModal" hidden role="dialog" aria-modal="true" aria-labelledby="historyModalTitle">
+    <div class="sheet-card">
+      <div class="sheet-header">
+        <div>
+          <p class="sheet-eyebrow">所有餐次存檔</p>
+          <h3 class="sheet-title" id="historyModalTitle">歷史點餐記錄</h3>
+        </div>
+        <button type="button" class="btn-close-sheet" id="closeHistoryBtn" aria-label="關閉">✕</button>
+      </div>
+      <div class="sheet-body">
+        <div class="history-toolbar" id="historyToolbar" hidden>
+          <span class="history-toolbar-hint" id="historyOldCountHint">舊餐記錄</span>
+          <button type="button" class="btn-clear-history" id="clearAllHistoryBtn">清除全部歷史紀錄</button>
+        </div>
+        <div class="history-list" id="historyListContainer"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 刪除確認視窗 -->
+  <div class="modal-backdrop" id="deleteModal" hidden role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+    <div class="modal-card">
+      <h3 class="modal-title" id="deleteModalTitle">確定刪除訂單？</h3>
+      <p class="modal-desc" id="deleteModalDesc"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary-md" id="cancelDeleteBtn">保留訂單</button>
+        <button type="button" class="btn-danger-md" id="confirmDeleteBtn">確定刪除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 通知氣泡 -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>

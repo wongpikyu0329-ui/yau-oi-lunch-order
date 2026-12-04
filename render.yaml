@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: yau-oi-lunch-order
+    runtime: node
+    plan: free
+    buildCommand: ""
+    startCommand: node server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: STATE_DIR
+        value: /tmp/lunch-order-storage
