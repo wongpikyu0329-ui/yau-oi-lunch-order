@@ -9,9 +9,9 @@ COPY public ./public
 RUN mkdir -p /app/storage
 
 ENV NODE_ENV=production
-ENV PORT=3000
+ENV PORT=7860
 ENV STATE_DIR=/app/storage
 
-EXPOSE 3000
+EXPOSE 7860
 
 CMD ["node", "server.js"]
