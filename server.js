@@ -14,6 +14,11 @@ const STATE_DIR = process.env.STATE_DIR ? path.resolve(process.env.STATE_DIR) : 
 const STATE_FILE = path.join(STATE_DIR, 'state.json');
 const PUBLIC_DIR = path.join(__dirname, 'public');
 
+const UPSTASH_REDIS_REST_URL = (process.env.UPSTASH_REDIS_REST_URL || '').trim().replace(/\/+$/, '');
+const UPSTASH_REDIS_REST_TOKEN = (process.env.UPSTASH_REDIS_REST_TOKEN || '').trim();
+const UPSTASH_STATE_KEY = (process.env.UPSTASH_REDIS_STATE_KEY || 'yau-oi-lunch-order:state').trim();
+const USE_UPSTASH = Boolean(UPSTASH_REDIS_REST_URL && UPSTASH_REDIS_REST_TOKEN);
+
 const ALLOWED_PAYMENT_METHODS = new Set(['', 'FPS', 'PayMe', '現金']);
 
 const MIME_TYPES = {
@@ -86,84 +91,165 @@ function createDefaultState() {
   };
 }
 
-function loadState() {
+async function upstashCommand(commandArgs) {
+  const response = await fetch(UPSTASH_REDIS_REST_URL, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${UPSTASH_REDIS_REST_TOKEN}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(commandArgs),
+    signal: AbortSignal.timeout(10000),
+  });
+
+  let payload = null;
+  try {
+    payload = await response.json();
+  } catch {
+    payload = null;
+  }
+
+  if (!response.ok) {
+    const detail = payload?.error || `HTTP ${response.status}`;
+    throw new Error(`Upstash Redis REST 請求失敗：${detail}`);
+  }
+  if (payload && payload.error) {
+    throw new Error(`Upstash Redis 指令錯誤：${payload.error}`);
+  }
+  return payload ? payload.result : null;
+}
+
+function normalizeLoadedState(parsed) {
+  const restaurants = loadMenus();
+
+  // New multi-meal format
+  if (parsed && Array.isArray(parsed.meals) && parsed.meals.length > 0) {
+    const meals = parsed.meals.map((meal) => {
+      const rest = findRestaurant(restaurants, meal.restaurantId);
+      return {
+        id: meal.id || crypto.randomUUID(),
+        restaurantId: rest.id,
+        restaurantName: meal.restaurantName || rest.name,
+        groupName: cleanText(meal.groupName, 40) || '團隊午餐',
+        lunchDate:
+          typeof meal.lunchDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(meal.lunchDate)
+            ? meal.lunchDate
+            : getTodayHK(),
+        orders: Array.isArray(meal.orders) ? meal.orders : [],
+        createdAt: meal.createdAt || new Date().toISOString(),
+        updatedAt: meal.updatedAt || new Date().toISOString(),
+      };
+    });
+    const activeExists = meals.some((m) => m.id === parsed.activeMealId);
+    return {
+      state: {
+        version: Number(parsed.version) || 1,
+        activeMealId: activeExists ? parsed.activeMealId : meals[0].id,
+        meals,
+        updatedAt: parsed.updatedAt || new Date().toISOString(),
+      },
+      needsSave: false,
+    };
+  }
+
+  // Migrate legacy single-session state.json seamlessly
+  if (parsed && parsed.session) {
+    const rest = findRestaurant(restaurants, parsed.session.restaurantId);
+    const migratedMeal = createMeal(restaurants, {
+      restaurantId: rest.id,
+      groupName: parsed.session.groupName,
+      lunchDate: parsed.session.lunchDate,
+    });
+    migratedMeal.orders = Array.isArray(parsed.orders) ? parsed.orders : [];
+    return {
+      state: {
+        version: (Number(parsed.version) || 1) + 1,
+        activeMealId: migratedMeal.id,
+        meals: [migratedMeal],
+        updatedAt: new Date().toISOString(),
+      },
+      needsSave: true,
+    };
+  }
+
+  return {
+    state: createDefaultState(),
+    needsSave: true,
+  };
+}
+
+function saveStateFileSync(serialized) {
+  fs.mkdirSync(STATE_DIR, { recursive: true });
+  const tmpFile = `${STATE_FILE}.${process.pid}.${Date.now()}.tmp`;
+  fs.writeFileSync(tmpFile, serialized, 'utf8');
+  fs.renameSync(tmpFile, STATE_FILE);
+}
+
+let writeQueue = Promise.resolve();
+
+function saveState(nextState) {
+  const serialized = USE_UPSTASH ? JSON.stringify(nextState) : JSON.stringify(nextState, null, 2);
+  const task = writeQueue
+    .catch(() => {})
+    .then(async () => {
+      if (USE_UPSTASH) {
+        await upstashCommand(['SET', UPSTASH_STATE_KEY, serialized]);
+      } else {
+        saveStateFileSync(serialized);
+      }
+    });
+  writeQueue = task;
+  return task;
+}
+
+async function loadState() {
+  if (USE_UPSTASH) {
+    const raw = await upstashCommand(['GET', UPSTASH_STATE_KEY]);
+    if (raw === null || raw === undefined || raw === '') {
+      const initial = createDefaultState();
+      await saveState(initial);
+      return initial;
+    }
+
+    try {
+      const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      const { state: normalized, needsSave } = normalizeLoadedState(parsed);
+      if (needsSave) {
+        await saveState(normalized);
+      }
+      return normalized;
+    } catch (err) {
+      console.error('Failed to parse Upstash Redis state, resetting to default:', err);
+      const initial = createDefaultState();
+      await saveState(initial);
+      return initial;
+    }
+  }
+
   fs.mkdirSync(STATE_DIR, { recursive: true });
   if (!fs.existsSync(STATE_FILE)) {
     const initial = createDefaultState();
-    saveStateSync(initial);
+    await saveState(initial);
     return initial;
   }
 
   try {
     const raw = fs.readFileSync(STATE_FILE, 'utf8');
     const parsed = JSON.parse(raw);
-    const restaurants = loadMenus();
-
-    // New multi-meal format
-    if (Array.isArray(parsed.meals) && parsed.meals.length > 0) {
-      const meals = parsed.meals.map((meal) => {
-        const rest = findRestaurant(restaurants, meal.restaurantId);
-        return {
-          id: meal.id || crypto.randomUUID(),
-          restaurantId: rest.id,
-          restaurantName: meal.restaurantName || rest.name,
-          groupName: cleanText(meal.groupName, 40) || '團隊午餐',
-          lunchDate:
-            typeof meal.lunchDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(meal.lunchDate)
-              ? meal.lunchDate
-              : getTodayHK(),
-          orders: Array.isArray(meal.orders) ? meal.orders : [],
-          createdAt: meal.createdAt || new Date().toISOString(),
-          updatedAt: meal.updatedAt || new Date().toISOString(),
-        };
-      });
-      const activeExists = meals.some((m) => m.id === parsed.activeMealId);
-      return {
-        version: Number(parsed.version) || 1,
-        activeMealId: activeExists ? parsed.activeMealId : meals[0].id,
-        meals,
-        updatedAt: parsed.updatedAt || new Date().toISOString(),
-      };
+    const { state: normalized, needsSave } = normalizeLoadedState(parsed);
+    if (needsSave) {
+      await saveState(normalized);
     }
-
-    // Migrate legacy single-session state.json seamlessly
-    if (parsed.session) {
-      const rest = findRestaurant(restaurants, parsed.session.restaurantId);
-      const migratedMeal = createMeal(restaurants, {
-        restaurantId: rest.id,
-        groupName: parsed.session.groupName,
-        lunchDate: parsed.session.lunchDate,
-      });
-      migratedMeal.orders = Array.isArray(parsed.orders) ? parsed.orders : [];
-      const migrated = {
-        version: (Number(parsed.version) || 1) + 1,
-        activeMealId: migratedMeal.id,
-        meals: [migratedMeal],
-        updatedAt: new Date().toISOString(),
-      };
-      saveStateSync(migrated);
-      return migrated;
-    }
-
-    const fallback = createDefaultState();
-    saveStateSync(fallback);
-    return fallback;
+    return normalized;
   } catch (err) {
     console.error('Failed to read state.json, resetting to default:', err);
     const initial = createDefaultState();
-    saveStateSync(initial);
+    await saveState(initial);
     return initial;
   }
 }
 
-function saveStateSync(nextState) {
-  fs.mkdirSync(STATE_DIR, { recursive: true });
-  const tmpFile = `${STATE_FILE}.${process.pid}.${Date.now()}.tmp`;
-  fs.writeFileSync(tmpFile, JSON.stringify(nextState, null, 2), 'utf8');
-  fs.renameSync(tmpFile, STATE_FILE);
-}
-
-let state = loadState();
+let state = null;
 
 function getMealById(mealId) {
   return state.meals.find((m) => m.id === mealId) || null;
@@ -173,10 +259,10 @@ function getActiveMeal() {
   return getMealById(state.activeMealId) || state.meals[0];
 }
 
-function persistAndBroadcast() {
+async function persistAndBroadcast() {
   state.version = (Number(state.version) || 0) + 1;
   state.updatedAt = new Date().toISOString();
-  saveStateSync(state);
+  await saveState(state);
 
   const payload = `event: state\ndata: ${JSON.stringify(state)}\n\n`;
   for (const res of sseClients) {
@@ -725,6 +811,7 @@ async function handleApi(req, res, urlObj) {
     const activeMeal = getActiveMeal();
     sendJson(res, 200, {
       ok: true,
+      storage: USE_UPSTASH ? 'upstash-redis' : 'local-file',
       mealsCount: state.meals.length,
       activeOrdersCount: activeMeal ? activeMeal.orders.length : 0,
       uptimeSeconds: Math.round(process.uptime()),
@@ -797,7 +884,7 @@ async function handleApi(req, res, urlObj) {
     // Put newest meal at the top of history list and set as active
     state.meals.unshift(nextMeal);
     state.activeMealId = nextMeal.id;
-    persistAndBroadcast();
+    await persistAndBroadcast();
     sendJson(res, 201, { meal: nextMeal, state });
     return;
   }
@@ -812,7 +899,7 @@ async function handleApi(req, res, urlObj) {
       return;
     }
     state.activeMealId = meal.id;
-    persistAndBroadcast();
+    await persistAndBroadcast();
     sendJson(res, 200, { meal, state });
     return;
   }
@@ -826,7 +913,7 @@ async function handleApi(req, res, urlObj) {
       return;
     }
     state.meals = activeMeal ? [activeMeal] : [];
-    persistAndBroadcast();
+    await persistAndBroadcast();
     sendJson(res, 200, { removedCount, state });
     return;
   }
@@ -845,7 +932,7 @@ async function handleApi(req, res, urlObj) {
       return;
     }
     const [removed] = state.meals.splice(idx, 1);
-    persistAndBroadcast();
+    await persistAndBroadcast();
     sendJson(res, 200, { removed, state });
     return;
   }
@@ -883,7 +970,7 @@ async function handleApi(req, res, urlObj) {
     }
 
     meal.updatedAt = new Date().toISOString();
-    persistAndBroadcast();
+    await persistAndBroadcast();
     sendJson(res, 200, { meal, state });
     return;
   }
@@ -902,7 +989,7 @@ async function handleApi(req, res, urlObj) {
     const order = buildOrderForMeal(meal, body, restaurants, null);
     meal.orders.push(order);
     meal.updatedAt = new Date().toISOString();
-    persistAndBroadcast();
+    await persistAndBroadcast();
     sendJson(res, 201, { order, state });
     return;
   }
@@ -956,7 +1043,7 @@ async function handleApi(req, res, urlObj) {
       }
 
       meal.updatedAt = new Date().toISOString();
-      persistAndBroadcast();
+      await persistAndBroadcast();
       sendJson(res, 200, { order: meal.orders[index], state });
       return;
     }
@@ -964,7 +1051,7 @@ async function handleApi(req, res, urlObj) {
     if (method === 'DELETE') {
       const [removed] = meal.orders.splice(index, 1);
       meal.updatedAt = new Date().toISOString();
-      persistAndBroadcast();
+      await persistAndBroadcast();
       sendJson(res, 200, { removed, state });
       return;
     }
@@ -1007,6 +1094,15 @@ const heartbeat = setInterval(() => {
 }, 25000);
 heartbeat.unref();
 
-server.listen(PORT, HOST, () => {
-  console.log(`團隊午餐點餐伺服器已啟動：http://${HOST}:${PORT}`);
+async function startServer() {
+  state = await loadState();
+  server.listen(PORT, HOST, () => {
+    const storageLabel = USE_UPSTASH ? `Upstash Redis (${UPSTASH_STATE_KEY})` : `本地檔案 (${STATE_FILE})`;
+    console.log(`團隊午餐點餐伺服器已啟動：http://${HOST}:${PORT}｜儲存模式：${storageLabel}`);
+  });
+}
+
+startServer().catch((err) => {
+  console.error('伺服器啟動失敗：', err);
+  process.exit(1);
 });
