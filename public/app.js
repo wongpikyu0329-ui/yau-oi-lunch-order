@@ -3,6 +3,7 @@
 
   const PAYMENT_METHODS = ['FPS', 'PayMe', '現金'];
   const WEEKDAYS_ZH = ['日', '一', '二', '三', '四', '五', '六'];
+  const ADMIN_STORAGE_KEY = 'yau_oi_admin_pin_v1';
 
   const appState = {
     restaurants: [],
@@ -14,6 +15,10 @@
     viewingMealId: '',
     activeTab: 'order',
     filter: 'all',
+
+    // Admin Mode (負責人模式)
+    isAdmin: false,
+    adminPin: '',
 
     // Standard mode draft (Mamma Mia / 仙桃居)
     selectedMainId: '',
@@ -30,7 +35,7 @@
     marketModalDraft: null,
 
     editingOrderId: null,
-    pendingDeleteId: null,
+    pendingDeleteAction: null,
     isSubmitting: false,
 
     // Step-2 Sub-Option Sheet draft (仙桃居)
@@ -156,6 +161,14 @@
     deleteModalDesc: $('deleteModalDesc'),
     cancelDeleteBtn: $('cancelDeleteBtn'),
     confirmDeleteBtn: $('confirmDeleteBtn'),
+
+    adminToggleBtn: $('adminToggleBtn'),
+    adminModal: $('adminModal'),
+    adminLoginForm: $('adminLoginForm'),
+    adminPinInput: $('adminPinInput'),
+    cancelAdminBtn: $('cancelAdminBtn'),
+    confirmAdminBtn: $('confirmAdminBtn'),
+
     toast: $('toast'),
   };
 
@@ -216,18 +229,87 @@
   }
 
   async function apiRequest(url, options = {}) {
+    const extraHeaders = {
+      'Content-Type': 'application/json',
+      ...(options.headers || {}),
+    };
+    if (appState.adminPin && !extraHeaders['X-Admin-Pin']) {
+      extraHeaders['X-Admin-Pin'] = appState.adminPin;
+    }
+
     const res = await fetch(url, {
-      headers: {
-        'Content-Type': 'application/json',
-        ...(options.headers || {}),
-      },
       ...options,
+      headers: extraHeaders,
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
+      if (res.status === 401 && url !== '/api/admin/verify' && appState.isAdmin) {
+        lockAdminMode(false);
+      }
       throw new Error(data.error || `操作失敗（${res.status}）`);
     }
     return data;
+  }
+
+  function saveAdminPinLocal(pin) {
+    try {
+      if (pin) localStorage.setItem(ADMIN_STORAGE_KEY, pin);
+      else localStorage.removeItem(ADMIN_STORAGE_KEY);
+    } catch {}
+  }
+
+  function loadAdminPinLocal() {
+    try {
+      return localStorage.getItem(ADMIN_STORAGE_KEY) || '';
+    } catch {
+      return '';
+    }
+  }
+
+  function openAdminModal() {
+    el.adminPinInput.value = '';
+    el.adminModal.hidden = false;
+    setTimeout(() => el.adminPinInput.focus(), 40);
+  }
+
+  function closeAdminModal() {
+    el.adminModal.hidden = true;
+    el.adminPinInput.value = '';
+  }
+
+  function lockAdminMode(notify = true) {
+    appState.isAdmin = false;
+    appState.adminPin = '';
+    saveAdminPinLocal('');
+    closeSessionEditor();
+    closeNewMealModal();
+    if (appState.editingOrderId) exitEditMode(true);
+    renderAll();
+    if (!el.historyModal.hidden) renderHistoryList();
+    if (notify) showToast('已鎖定負責人模式');
+  }
+
+  async function verifyAndUnlockAdmin(pin, silent = false) {
+    const clean = (pin || '').trim();
+    if (!clean) return false;
+    try {
+      await apiRequest('/api/admin/verify', {
+        method: 'POST',
+        body: JSON.stringify({ pin: clean }),
+      });
+      appState.isAdmin = true;
+      appState.adminPin = clean;
+      saveAdminPinLocal(clean);
+      closeAdminModal();
+      renderAll();
+      if (!el.historyModal.hidden) renderHistoryList();
+      if (!silent) showToast('已解鎖負責人模式');
+      return true;
+    } catch (err) {
+      saveAdminPinLocal('');
+      if (!silent) showToast(err.message || '負責人密碼不正確', true);
+      return false;
+    }
   }
 
   function setSyncBadge(status) {
@@ -525,6 +607,15 @@
     el.groupNameDisplay.textContent = meal.groupName;
     el.historyCountBadge.textContent = String((appState.serverState.meals || []).length);
     document.title = '友愛午餐網頁';
+
+    el.openSessionEditBtn.hidden = !appState.isAdmin;
+    el.openNewMealBtn.hidden = !appState.isAdmin;
+    el.adminToggleBtn.textContent = appState.isAdmin ? '🔓 負責人' : '🔒 負責人';
+    el.adminToggleBtn.classList.toggle('is-admin-unlocked', appState.isAdmin);
+    if (!appState.isAdmin) {
+      el.sessionEditorForm.hidden = true;
+      el.sessionDisplayBar.hidden = false;
+    }
 
     const isViewingOldMeal = meal.id !== appState.serverState.activeMealId;
     el.historyViewingBanner.hidden = !isViewingOldMeal;
@@ -1263,14 +1354,20 @@
       totalEl.className = 'order-total';
       totalEl.textContent = `$${order.total}`;
 
-      const paidBtn = document.createElement('button');
-      paidBtn.type = 'button';
-      paidBtn.className = `btn-paid-toggle ${order.paid ? 'is-paid' : 'is-unpaid'}`;
-      paidBtn.textContent = order.paid ? '已付 ✓' : '未付';
-      paidBtn.setAttribute('aria-pressed', String(Boolean(order.paid)));
-      paidBtn.addEventListener('click', () => handleTogglePaid(order));
-
-      rightHead.append(totalEl, paidBtn);
+      if (appState.isAdmin) {
+        const paidBtn = document.createElement('button');
+        paidBtn.type = 'button';
+        paidBtn.className = `btn-paid-toggle ${order.paid ? 'is-paid' : 'is-unpaid'}`;
+        paidBtn.textContent = order.paid ? '已付 ✓' : '未付';
+        paidBtn.setAttribute('aria-pressed', String(Boolean(order.paid)));
+        paidBtn.addEventListener('click', () => handleTogglePaid(order));
+        rightHead.append(totalEl, paidBtn);
+      } else {
+        const paidTag = document.createElement('span');
+        paidTag.className = `paid-status-readonly ${order.paid ? 'is-paid' : 'is-unpaid'}`;
+        paidTag.textContent = order.paid ? '已付 ✓' : '未付';
+        rightHead.append(totalEl, paidTag);
+      }
       head.append(person, rightHead);
 
       const itemsWrap = document.createElement('div');
@@ -1322,47 +1419,60 @@
         itemsWrap.appendChild(noteEl);
       }
 
-      const foot = document.createElement('div');
-      foot.className = 'order-card-foot';
+      if (appState.isAdmin) {
+        const foot = document.createElement('div');
+        foot.className = 'order-card-foot';
 
-      const pmGroup = document.createElement('div');
-      pmGroup.className = 'payment-methods';
-      const pmLabel = document.createElement('span');
-      pmLabel.className = 'pm-label';
-      pmLabel.textContent = '方式';
-      pmGroup.appendChild(pmLabel);
+        const pmGroup = document.createElement('div');
+        pmGroup.className = 'payment-methods';
+        const pmLabel = document.createElement('span');
+        pmLabel.className = 'pm-label';
+        pmLabel.textContent = '方式';
+        pmGroup.appendChild(pmLabel);
 
-      for (const method of PAYMENT_METHODS) {
-        const pmBtn = document.createElement('button');
-        pmBtn.type = 'button';
-        pmBtn.className = 'pm-pill';
-        const isSelected = order.paymentMethod === method;
-        if (isSelected) pmBtn.classList.add('is-selected');
-        pmBtn.setAttribute('aria-pressed', String(isSelected));
-        pmBtn.textContent = method;
-        pmBtn.addEventListener('click', () => handleSelectPaymentMethod(order, method));
-        pmGroup.appendChild(pmBtn);
+        for (const method of PAYMENT_METHODS) {
+          const pmBtn = document.createElement('button');
+          pmBtn.type = 'button';
+          pmBtn.className = 'pm-pill';
+          const isSelected = order.paymentMethod === method;
+          if (isSelected) pmBtn.classList.add('is-selected');
+          pmBtn.setAttribute('aria-pressed', String(isSelected));
+          pmBtn.textContent = method;
+          pmBtn.addEventListener('click', () => handleSelectPaymentMethod(order, method));
+          pmGroup.appendChild(pmBtn);
+        }
+
+        const actions = document.createElement('div');
+        actions.className = 'order-actions';
+
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.className = 'btn-card-action';
+        editBtn.textContent = '修改';
+        editBtn.addEventListener('click', () => enterEditMode(order));
+
+        const deleteBtn = document.createElement('button');
+        deleteBtn.type = 'button';
+        deleteBtn.className = 'btn-card-action is-delete';
+        deleteBtn.textContent = '刪除';
+        deleteBtn.addEventListener('click', () => openDeleteModal(order));
+
+        actions.append(editBtn, deleteBtn);
+        foot.append(pmGroup, actions);
+        card.append(head, itemsWrap, foot);
+      } else {
+        if (order.paymentMethod) {
+          const foot = document.createElement('div');
+          foot.className = 'order-card-foot';
+          const pmTag = document.createElement('span');
+          pmTag.className = 'pm-readonly-tag';
+          pmTag.textContent = `付款方式：${order.paymentMethod}`;
+          foot.appendChild(pmTag);
+          card.append(head, itemsWrap, foot);
+        } else {
+          card.append(head, itemsWrap);
+        }
       }
-
-      const actions = document.createElement('div');
-      actions.className = 'order-actions';
-
-      const editBtn = document.createElement('button');
-      editBtn.type = 'button';
-      editBtn.className = 'btn-card-action';
-      editBtn.textContent = '修改';
-      editBtn.addEventListener('click', () => enterEditMode(order));
-
-      const deleteBtn = document.createElement('button');
-      deleteBtn.type = 'button';
-      deleteBtn.className = 'btn-card-action is-delete';
-      deleteBtn.textContent = '刪除';
-      deleteBtn.addEventListener('click', () => openDeleteModal(order));
-
-      actions.append(editBtn, deleteBtn);
-      foot.append(pmGroup, actions);
-
-      card.append(head, itemsWrap, foot);
       el.ordersContainer.appendChild(card);
     });
   }
@@ -2078,7 +2188,7 @@
     const currentMeal = getCurrentMeal();
     const oldMeals = meals.filter((m) => m.id !== appState.serverState.activeMealId);
 
-    if (oldMeals.length > 0) {
+    if (appState.isAdmin && oldMeals.length > 0) {
       el.historyToolbar.hidden = false;
       el.historyOldCountHint.textContent = `共有 ${oldMeals.length} 份舊餐記錄`;
     } else {
@@ -2142,7 +2252,7 @@
       `;
       foot.appendChild(stats);
 
-      if (!isActive) {
+      if (appState.isAdmin && !isActive) {
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
         delBtn.className = 'btn-delete-history-meal';
@@ -2706,8 +2816,30 @@
       if (e.target === el.deleteModal) closeDeleteModal();
     });
 
+    el.adminToggleBtn.addEventListener('click', () => {
+      if (appState.isAdmin) {
+        lockAdminMode(true);
+      } else {
+        openAdminModal();
+      }
+    });
+    el.cancelAdminBtn.addEventListener('click', closeAdminModal);
+    el.adminModal.addEventListener('click', (e) => {
+      if (e.target === el.adminModal) closeAdminModal();
+    });
+    el.adminLoginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      el.confirmAdminBtn.disabled = true;
+      try {
+        await verifyAndUnlockAdmin(el.adminPinInput.value, false);
+      } finally {
+        el.confirmAdminBtn.disabled = false;
+      }
+    });
+
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
+      if (!el.adminModal.hidden) { closeAdminModal(); return; }
       if (!el.deleteModal.hidden) { closeDeleteModal(); return; }
       if (!el.marketModal.hidden) closeMarketModal();
       if (!el.subOptionModal.hidden) closeSubOptionSheet();
@@ -2729,6 +2861,21 @@
       appState.viewingMealId = data.state?.activeMealId || '';
       applyServerState(data.state);
       connectEvents();
+
+      // Auto-unlock via ?admin=PIN bookmark shortcut (and strip PIN from address bar cleanly)
+      const params = new URLSearchParams(window.location.search);
+      const urlPin = params.get('admin');
+      if (urlPin) {
+        params.delete('admin');
+        const cleanUrl = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ''}${window.location.hash}`;
+        window.history.replaceState({}, '', cleanUrl);
+        await verifyAndUnlockAdmin(urlPin, false);
+      } else {
+        const savedPin = loadAdminPinLocal();
+        if (savedPin) {
+          await verifyAndUnlockAdmin(savedPin, true);
+        }
+      }
     } catch (err) {
       setSyncBadge('offline');
       showToast(err.message || '無法載入餐牌資料，請稍後再試', true);

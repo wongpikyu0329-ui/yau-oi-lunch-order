@@ -13,6 +13,7 @@ const MENUS_FILE = path.join(DATA_DIR, 'menus.json');
 const STATE_DIR = process.env.STATE_DIR ? path.resolve(process.env.STATE_DIR) : path.join(__dirname, 'storage');
 const STATE_FILE = path.join(STATE_DIR, 'state.json');
 const PUBLIC_DIR = path.join(__dirname, 'public');
+const ADMIN_PIN = (process.env.ADMIN_PIN || '03291207').trim();
 
 const UPSTASH_REDIS_REST_URL = (process.env.UPSTASH_REDIS_REST_URL || '').trim().replace(/\/+$/, '');
 const UPSTASH_REDIS_REST_TOKEN = (process.env.UPSTASH_REDIS_REST_TOKEN || '').trim();
@@ -20,6 +21,24 @@ const UPSTASH_STATE_KEY = (process.env.UPSTASH_REDIS_STATE_KEY || 'yau-oi-lunch-
 const USE_UPSTASH = Boolean(UPSTASH_REDIS_REST_URL && UPSTASH_REDIS_REST_TOKEN);
 
 const ALLOWED_PAYMENT_METHODS = new Set(['', 'FPS', 'PayMe', '現金']);
+
+function isValidAdminPin(candidate) {
+  if (typeof candidate !== 'string' || !candidate) return false;
+  const a = crypto.createHash('sha256').update(candidate.trim()).digest();
+  const b = crypto.createHash('sha256').update(ADMIN_PIN).digest();
+  return crypto.timingSafeEqual(a, b);
+}
+
+function requireAdmin(req, res) {
+  const headerPin = Array.isArray(req.headers['x-admin-pin'])
+    ? req.headers['x-admin-pin'][0]
+    : req.headers['x-admin-pin'] || '';
+  if (!isValidAdminPin(headerPin)) {
+    sendJson(res, 401, { error: '只限負責人操作，請先解鎖負責人模式' });
+    return false;
+  }
+  return true;
+}
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -852,8 +871,21 @@ async function handleApi(req, res, urlObj) {
     return;
   }
 
-  // Create a NEW meal locked to a chosen restaurant; keeps all previous meals in history
+  // Verify organizer PIN
+  if (method === 'POST' && pathname === '/api/admin/verify') {
+    const body = await readJsonBody(req);
+    const pin = typeof body.pin === 'string' ? body.pin : '';
+    if (!isValidAdminPin(pin)) {
+      sendJson(res, 401, { error: '負責人密碼不正確' });
+      return;
+    }
+    sendJson(res, 200, { ok: true });
+    return;
+  }
+
+  // Create a NEW meal locked to a chosen restaurant; keeps all previous meals in history (Admin only)
   if (method === 'POST' && pathname === '/api/meals') {
+    if (!requireAdmin(req, res)) return;
     const body = await readJsonBody(req);
     const restaurants = loadMenus();
 
@@ -889,9 +921,10 @@ async function handleApi(req, res, urlObj) {
     return;
   }
 
-  // Activate an existing meal (optional organizer helper)
+  // Activate an existing meal (Admin only)
   const activateMatch = pathname.match(/^\/api\/meals\/([^/]+)\/activate$/);
   if (activateMatch && method === 'POST') {
+    if (!requireAdmin(req, res)) return;
     const mealId = decodeURIComponent(activateMatch[1]);
     const meal = getMealById(mealId);
     if (!meal) {
@@ -904,8 +937,9 @@ async function handleApi(req, res, urlObj) {
     return;
   }
 
-  // Clear ALL historical meals (keeps the currently active meal intact)
+  // Clear ALL historical meals (keeps the currently active meal intact; Admin only)
   if (method === 'DELETE' && pathname === '/api/meals/history') {
+    if (!requireAdmin(req, res)) return;
     const activeMeal = getActiveMeal();
     const removedCount = state.meals.filter((m) => m.id !== activeMeal?.id).length;
     if (removedCount === 0) {
@@ -918,9 +952,10 @@ async function handleApi(req, res, urlObj) {
     return;
   }
 
-  // Update groupName / lunchDate OR delete a specific historical meal
+  // Update groupName / lunchDate OR delete a specific historical meal (Admin only)
   const mealMatch = pathname.match(/^\/api\/meals\/([^/]+)$/);
   if (mealMatch && method === 'DELETE') {
+    if (!requireAdmin(req, res)) return;
     const mealId = decodeURIComponent(mealMatch[1]);
     const idx = state.meals.findIndex((m) => m.id === mealId);
     if (idx === -1) {
@@ -938,6 +973,7 @@ async function handleApi(req, res, urlObj) {
   }
 
   if (mealMatch && method === 'PATCH') {
+    if (!requireAdmin(req, res)) return;
     const mealId = decodeURIComponent(mealMatch[1]);
     const meal = getMealById(mealId);
     if (!meal) {
@@ -975,7 +1011,7 @@ async function handleApi(req, res, urlObj) {
     return;
   }
 
-  // Create order inside a specific meal
+  // Create order inside a specific meal (Open to all students/colleagues!)
   const mealOrdersMatch = pathname.match(/^\/api\/meals\/([^/]+)\/orders$/);
   if (mealOrdersMatch && method === 'POST') {
     const mealId = decodeURIComponent(mealOrdersMatch[1]);
@@ -994,9 +1030,10 @@ async function handleApi(req, res, urlObj) {
     return;
   }
 
-  // Update or delete an order inside a specific meal
+  // Update (edit / paid / paymentMethod) or delete an order (Admin only)
   const mealOrderItemMatch = pathname.match(/^\/api\/meals\/([^/]+)\/orders\/([^/]+)$/);
   if (mealOrderItemMatch) {
+    if (!requireAdmin(req, res)) return;
     const mealId = decodeURIComponent(mealOrderItemMatch[1]);
     const orderId = decodeURIComponent(mealOrderItemMatch[2]);
     const meal = getMealById(mealId);

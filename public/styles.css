@@ -2220,3 +2220,67 @@ select:focus-visible {
   letter-spacing: 0.05em;
   color: var(--ink-primary);
 }
+
+/* ===========================
+   Admin Mode Controls & Read-Only Badges
+   =========================== */
+.btn-header-pill.is-admin-unlocked {
+  background: var(--paid-bg);
+  border-color: var(--paid-border);
+  color: var(--paid-ink);
+}
+
+.paid-status-readonly {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 76px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.paid-status-readonly.is-paid {
+  background: var(--paid-solid);
+  color: #ffffff;
+}
+
+.paid-status-readonly.is-unpaid {
+  background: var(--unpaid-bg);
+  border: 1.5px solid var(--unpaid-solid);
+  color: var(--unpaid-ink);
+}
+
+.pm-readonly-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-soft);
+  color: var(--ink-secondary);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.admin-pin-input {
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 14px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-align: center;
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: #ffffff;
+  color: var(--ink-primary);
+  margin-bottom: 14px;
+}
+
+.admin-pin-input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
